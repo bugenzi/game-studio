@@ -1,0 +1,9 @@
+{
+  "wind": { "kind": "effect", "seconds": 16, "seed": 1, "loop": true, "volume": -26, "text": "constant soft night wind over an open field heard from far away, a smooth airy hiss that slowly rises and falls, calm and empty" },
+  "step": { "kind": "effect", "seconds": 1.2, "variants": 6, "seed": [2, 4, 6, 7, 8, 9], "one": true, "lead": 0.12, "longest": 0.4, "volume": -22, "text": "one single footstep of a leather boot on dry earth and short grass, dull and soft, close up, quiet" },
+  "land": { "kind": "effect", "seconds": 1.2, "seed": 1, "one": true, "lead": 0.08, "longest": 0.8, "volume": -20, "text": "a person lands with both boots on dry earth, one dull heavy thud" },
+  "jump": { "kind": "effect", "seconds": 1.2, "seed": 3, "one": true, "longest": 0.6, "volume": -23, "text": "a person in a wool coat jumps up from the ground, a short push of boots and a quick rustle of cloth" },
+  "climb": { "kind": "effect", "seconds": 2, "seed": 2, "longest": 1.4, "volume": -23, "text": "a person in a coat pulls themself up onto a wooden crate, hands and cloth scraping over rough boards" },
+  "dive": { "kind": "effect", "seconds": 2, "seed": 7, "longest": 1.4, "volume": -20, "text": "a person throws themself flat onto dry grass, a rustle of a coat, one wide soft thump and a short slide" },
+  "cloth": { "kind": "effect", "seconds": 1.2, "variants": 2, "seed": [2, 4], "longest": 0.8, "volume": -25, "text": "a wool coat rustles softly as a person crouches down, close up, quiet" }
+}

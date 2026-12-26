@@ -1,0 +1,10 @@
+node_modules/
+__pycache__/
+.DS_Store
+*.blend1
+*.tmp
+# Every game is its own repo, made and saved by bin/studio.
+games/*
+!games/.gitkeep
+# The sound models: 17 GB. docs/setup.md says how to get them.
+tools/

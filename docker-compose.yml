@@ -1,0 +1,31 @@
+name: game-studio
+
+services:
+  board:
+    build: .
+    image: game-studio-board:local
+    # Without this, `up` keeps starting the old image after the source has changed.
+    pull_policy: build
+    # Loopback only: the board has no sign-in.
+    ports:
+      - "127.0.0.1:4330:4330"
+    volumes:
+      # The only folder the board can see or change.
+      - ./games:/games
+    environment:
+      TZ: ${TZ:-UTC}
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 256m
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:4330/healthz"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
