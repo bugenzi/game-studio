@@ -3,6 +3,31 @@
 You need a Mac with Apple silicon. 16 GB of memory is enough for the games, 32 GB is better for the sound models.
 `bin/studio doctor` tells you at any time what is still missing.
 
+## 0. Get the studio
+
+The repo is private. Its owner invites you first: on GitHub, Settings → Collaborators → Add people. Accept the invitation, then:
+
+```bash
+git clone https://github.com/bugenzi/game-studio.git
+```
+
+```bash
+cd game-studio
+```
+
+Every command below runs in this folder. There is nothing to install with npm. If you never used Git on this Mac, tell it who
+you are, because each game keeps its own history:
+
+```bash
+git config --global user.name "Your Name"
+```
+
+```bash
+git config --global user.email "you@example.com"
+```
+
+You also need [Claude Code](https://claude.com/claude-code), with your own account. It does the work, the board only shows it.
+
 ## 1. The programs
 
 | Program | Version | From |
@@ -88,4 +113,11 @@ bin/studio check first-try
 bin/studio build first-try
 ```
 
-Then play it at <http://localhost:4330/play/first-try/>. To remove it again, delete `games/first-try`.
+Then play it at <http://localhost:4330/play/first-try/>. It is only a title and a start: a new game is empty on purpose. To
+remove it again, delete `games/first-try`.
+
+## 5. Make a game
+
+Open this folder in Claude Code and say what you want to make. The steps, the rules and the two design agents are in the repo,
+so Claude knows them from the start. The games you make stay on your Mac: they are not in this repo, and nobody else sees them.
+

@@ -70,6 +70,21 @@ bridge". It is saved on this Mac only. Nothing is uploaded unless you ask for it
 
 `bin/studio doctor` tells you if anything is missing. `bin/studio` alone lists every command.
 
+## Music and sound effects
+
+Claude writes in words what a sound should be, and two free AI models on your Mac make it. Nothing is sent anywhere, and there
+is no account and no price for each sound.
+
+| | Model | Licence | Time |
+|---|-------|---------|------|
+| Sound effects | [MOSS-SoundEffect](https://huggingface.co/appautomaton/openmoss-sound-effect-mlx) | Apache 2.0 | 2 to 5 seconds each |
+| Music | [ACE-Step 1.5](https://github.com/ace-step/ACE-Step-1.5) | MIT | About as long as the piece plays |
+
+They are not in this repo, because they are 17 GB. [docs/setup.md](docs/setup.md) says how to get them. Without them everything
+else works, and the part `walking` brings its own footsteps, but Claude can't make a new sound.
+
+Claude cannot hear. It measures each sound and looks at it as a picture, so your "Good" or "No" on the board decides.
+
 ## Folders
 
 | Folder | What |
