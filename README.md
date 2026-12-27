@@ -1,12 +1,44 @@
-# Game studio
+# Game Studio: you design, Claude builds
 
-A small factory for making games with Claude. You are the game designer: you bring ideas and photos, play the
-builds and decide. Claude does the rest: story, code, 3D models, levels, music, sound effects and testing.
+Make a game without writing code. You bring the idea, photos and your taste, play the builds and decide. Claude does the rest:
+story, code, 3D models, levels, music, sound effects and testing.
 
-You meet on a board at <http://localhost:4330>. It looks like a Miro board: cards for the story, the characters,
-the world and the settings, your photos, sticky notes, pictures from the game, and the game itself, playable.
+You meet on a board in your browser, a bit like a Miro board. Everything about the game is there, and you can play it there too.
+Any style and any kind of game: nothing is chosen until you choose it.
 
-The studio can make any number of games. They share the tools and the starter, and nothing else.
+![The board: cards for the world and its objects, each picture with a Good and a No button](docs/pictures/board.jpg)
+
+## See what comes out
+
+Most of these pictures are from one small horror game that was made here and is still in the works. Its designer wanted it dark
+and like a PlayStation 1 game. Yours can look and play completely differently. The game itself is not in this repo.
+
+**The game**
+
+![Four scenes: the title, a table in a dark hall, a burning lamp in the snow, sneaking past strangers](docs/pictures/game.jpg)
+
+**The level**, planned as a map before anything is built. The level designer agent draws it, with the ways through and the places
+where it gets tense:
+
+![A map of the level with four ways through, the heights and how tense each place is](docs/pictures/map.jpg)
+
+**The 3D models**, made in Blender:
+
+![A person with a backpack, an old man, a man in a coat, bread, a car, a kiosk, a tram and a tree](docs/pictures/models.jpg)
+
+**The movement**. Each way of walking is a small file, so every character can have its own. This is the plain figure that a new
+game can start with, without the PlayStation look:
+
+![The same figure walks and runs in three ways: a healthy person, someone heavy, someone stiff](docs/pictures/walks.gif)
+
+**The sound**. Claude writes what it should sound like, and an AI model on your Mac makes it. Click the picture for a film of 33
+seconds with a door, a step, a lamp, a shot and music:
+
+[![The words the music was made from, and a picture of how it sounds](docs/pictures/sound.jpg)](docs/pictures/sound.mp4)
+
+**You decide**. Move a slider and the running game changes. Press "Good" or "No" on every picture and every sound:
+
+<img src="docs/pictures/decide.png" width="640" alt="Sliders for speed, distance and numbers, and a list of sounds with Good and No buttons">
 
 ## Start
 
