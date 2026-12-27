@@ -6,7 +6,7 @@ story, code, 3D models, levels, music, sound effects and testing.
 You meet on a board in your browser, a bit like a Miro board. Everything about the game is there, and you can play it there too.
 Any style and any kind of game: nothing is chosen until you choose it.
 
-![The board: cards for the world and its objects, each picture with a Good and a No button](docs/pictures/board.jpg)
+![The board: a card with an Approve button and pictures of the game, each with a Good and a No button](docs/pictures/board.jpg)
 
 ## See what comes out
 
@@ -15,7 +15,7 @@ and like a PlayStation 1 game. Yours can look and play completely differently. T
 
 **The game**
 
-![Four scenes: the title, a table in a dark hall, a burning lamp in the snow, sneaking past strangers](docs/pictures/game.jpg)
+![Six scenes: walking off into the snow, a table in a dark hall, strangers coming after you, crossing the light of a lamp, running, sneaking](docs/pictures/game.jpg)
 
 **The level**, planned as a map before anything is built. The level designer agent draws it, with the ways through and the places
 where it gets tense:
@@ -24,7 +24,7 @@ where it gets tense:
 
 **The 3D models**, made in Blender:
 
-![A person with a backpack, an old man, a man in a coat, bread, a car, a kiosk, a tram and a tree](docs/pictures/models.jpg)
+![A person with a backpack in mid-step, an old man, a man in a coat walking, bread, a car, a kiosk, a tram and a tree](docs/pictures/models.jpg)
 
 **The movement**. Each way of walking is a small file, so every character can have its own. This is the plain figure that a new
 game can start with, without the PlayStation look:
