@@ -1,5 +1,3 @@
 [
-  {"bot": "win", "name": "The light can be reached", "expect": ["won"]},
-  {"bot": "idle", "name": "Doing nothing loses", "expect": ["lost"]},
-  {"bot": "moves", "name": "Run, sprint, dive, crawl, crouch, jump and climb all work", "expect": ["moves work"]}
+  {"bot": "start", "name": "The game starts", "expect": ["started"]}
 ]

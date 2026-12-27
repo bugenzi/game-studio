@@ -33,7 +33,7 @@ The board is at <http://localhost:4330>. The first start builds it and takes abo
 
 ## 3. The sound models
 
-Only needed to make new sounds. The starter has its own, so you can do this later. They take about 17 GB on disk and
+Only needed to make new sounds. The part `walking` brings its own, so you can do this later. They take about 17 GB on disk and
 need no account. Both run on the Mac, without the internet once they are there.
 
 You need [uv](https://docs.astral.sh/uv/) for Python. Run these from the studio's folder.

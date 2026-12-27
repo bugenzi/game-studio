@@ -6,7 +6,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { finish, inspect, readWav, wav } from './finish.js';
+import { FORMATS, finisher, readWav } from './finish.js';
 
 const TOOLS = fileURLToPath(new URL('../../tools/audio', import.meta.url));
 const PYTHON = { effect: 'effects/bin/python', music: 'ace/.venv/bin/python' };
@@ -65,9 +65,17 @@ export function plan(sounds, names = []) {
   return list;
 }
 
+export async function soundList(folder) {
+  // A list without a format is from before there was a choice.
+  const { format = 'ps1', ...sounds } = JSON.parse(await readFile(join(folder, 'sound', 'sounds.json'), 'utf8'));
+  if (!Object.hasOwn(FORMATS, format)) throw new Error(`format must be ${Object.keys(FORMATS).join(' or ')}`);
+  return { format, sounds };
+}
+
 // takes: try this many seeds of the named sounds and draw them, without changing the game.
 export async function makeSounds(folder, { names = [], takes = 0, log = console.log, generate = models.generate, draw = models.draw } = {}) {
-  const sounds = JSON.parse(await readFile(join(folder, 'sound', 'sounds.json'), 'utf8'));
+  const { format, sounds } = await soundList(folder);
+  const { finish, inspect, wav } = finisher(FORMATS[format]);
   if (takes && !names.length) throw new Error('--takes needs the name of a sound');
   let list = plan(sounds, names);
   if (takes) list = names.flatMap(name => Array.from({ length: takes }, (_, i) => ({ name, entry: sounds[name], file: `${name}-seed${i + 1}`, seed: i + 1 })));
@@ -81,7 +89,7 @@ export async function makeSounds(folder, { names = [], takes = 0, log = console.
     const own = raw(s.name, s.entry, s.seed), bed = s.entry.under && raw(s.entry.under, sounds[s.entry.under], sounds[s.entry.under].seed ?? 1);
     s.raw = own.out;
     s.bed = bed?.out;
-    s.id = hash([own.take, pick(s.entry, FINISH), ...(bed ? [bed.take] : [])]);
+    s.id = hash([own.take, pick(s.entry, FINISH), ...(bed ? [bed.take] : []), ...(format === 'ps1' ? [] : [format])]);
     s.jobs = bed ? [own, { ...bed, file: s.entry.under }] : [own];
     // Raw takes are not in git. Without them, a finished sound that still fits its description is kept as it is.
     s.keep = !takes && s.jobs.some(j => !existsSync(j.out)) && made[s.file] === s.id && targets.every(d => existsSync(join(d, `${s.file}.wav`)));

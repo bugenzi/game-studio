@@ -3,8 +3,11 @@ import { mkdir, mkdtemp, readFile, readdir, stat, writeFile } from 'node:fs/prom
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { RATE, closeLoop, echo, envelope, finish, grit, inspect, level, loudness, readWav, resample, trim, under, wav } from '../pipeline/audio/finish.js';
-import { makeSounds, plan } from '../pipeline/audio/make.js';
+import { FORMATS, finisher, readWav } from '../pipeline/audio/finish.js';
+import { makeSounds, plan, soundList } from '../pipeline/audio/make.js';
+
+// SOUND_FORMAT=clean runs the same tests in the other format.
+const { RATE, wav, resample, envelope, trim, closeLoop, loudness, echo, under, level, grit, finish, inspect } = finisher(FORMATS[process.env.SOUND_FORMAT ?? 'ps1']);
 
 const tone = (seconds, hz = 440, volume = 0.5, rate = RATE) => Float32Array.from({ length: Math.round(seconds * rate) }, (_, i) => volume * Math.sin((2 * Math.PI * hz * i) / rate));
 const join2 = (...parts) => { const all = new Float32Array(parts.reduce((n, p) => n + p.length, 0)); let at = 0; for (const p of parts) { all.set(p, at); at += p.length; } return all; };
@@ -23,22 +26,22 @@ test('a WAV file comes back as it was written, with its loop', () => {
   assert.throws(() => readWav(Buffer.from('not a sound at all')), /not a WAV/);
 });
 
-test('resampling keeps the pitch, and removes what 22 kHz cannot hold', () => {
+test('resampling keeps the pitch, and removes what the format cannot hold', () => {
   const out = resample(tone(1, 1000, 0.5, 48000), 48000);
   assert.ok(Math.abs(out.length - RATE) <= 1);
   assert.ok(Math.abs(crossings(out) - 2000) < 6);
-  const high = resample(tone(1, 15000, 0.5, 48000), 48000).slice(500, -500);
+  const high = resample(tone(1, RATE * 0.68, 0.5, 96000), 96000).slice(500, -500);
   assert.ok(Math.max(...high.map(Math.abs)) < 0.01);
   assert.ok(Math.abs(crossings(resample(tone(1, 1000, 0.5, 48000), 48000, 0.5)) / 2 - 1000) < 6, 'half speed is half the pitch, for twice as long');
 });
 
 test('trimming cuts the silence off, and keeps one event out of three', () => {
-  const take = join2(quiet(0.5), hit(0.4), quiet(0.4), tone(0.4, 300, 0.9).map((s, i) => s * Math.exp(-i / 1200)), quiet(0.3), hit(0.4), quiet(0.6));
+  const take = join2(quiet(0.5), hit(0.4), quiet(0.4), tone(0.4, 300, 0.9).map((s, i) => s * Math.exp(-i / RATE / 0.054)), quiet(0.3), hit(0.4), quiet(0.6));
   assert.ok(Math.abs(trim(take).length / RATE - 1.75) < 0.05, 'from the first hit (0.5 s) until 0.25 s into the last one (2.0 s), where it has faded');
   const one = trim(take, { one: true });
   assert.ok(one.length / RATE < 0.5, `${one.length / RATE} s`);
   assert.ok(Math.max(...one) > 0.8, 'it is the loudest one');
-  const slow = join2(quiet(0.2), tone(0.5, 300, 0.8).map((s, i) => s * (i / RATE / 0.5)), quiet(0.3));
+  const slow = join2(quiet(0.2), tone(0.6, 300, 0.8).map((s, i) => { const t = i / RATE; return s * (t < 0.5 ? t / 0.5 : (0.6 - t) / 0.1); }), quiet(0.3));
   const l = envelope(trim(slow, { one: true, lead: 0.12 }));
   assert.ok(Math.abs(l.indexOf(Math.max(...l)) / 100 - 0.12) < 0.03, 'a slow swell starts late enough to be on time');
 });
@@ -64,7 +67,7 @@ test('loudness follows the standard, and sounds are brought to what was asked', 
   // BS.1770: a 997 Hz sine at full scale measures -3.0 (one channel).
   assert.ok(Math.abs(loudness(tone(3, 997, 1), { loop: true }) + 3) < 0.2);
   assert.ok(Math.abs(loudness(level(tone(1, 500, 0.01), -20)) + 20) < 0.5);
-  const spike = quiet(1); spike[5000] = 1;
+  const spike = quiet(1); spike[RATE >> 2] = 1;
   assert.ok(Math.max(...level(spike, -10)) < 0.9, 'never up to the point where it clips');
 });
 
@@ -138,7 +141,7 @@ test('a plan gives every variant a file and a seed, and refuses mistakes', () =>
 async function game(sounds) {
   const folder = await mkdtemp(join(tmpdir(), 'studio-audio-')), asked = [], lines = [];
   await mkdir(join(folder, 'sound'));
-  const write = s => writeFile(join(folder, 'sound', 'sounds.json'), JSON.stringify(s));
+  const write = s => writeFile(join(folder, 'sound', 'sounds.json'), JSON.stringify({ format: process.env.SOUND_FORMAT, ...s }));
   await write(sounds);
   const generate = async (kind, jobs, done) => { for (const j of jobs) { asked.push(`${kind} ${j.text} ${j.seed}`); await writeFile(j.out, j.text === 'nothing' ? wav(quiet(1)) : wav(tone(1, 200 + j.seed * 50))); await done({ out: j.out, took: 0 }); } };
   return { folder, asked, lines, write, run: o => makeSounds(folder, { log: l => lines.push(l), generate, draw: async () => {}, ...o }), at: (where, name) => join(folder, where, 'sounds', `${name}.wav`) };
@@ -211,12 +214,29 @@ test('a sound that fails its checks fails the command and stays out of the game'
   await assert.rejects(g.run(), /2 sound/, 'and it fails again until it is fixed');
 });
 
+test('a game picks its format, and an old list without one stays as it was', async () => {
+  const g = await game({ step }), rate = async () => readWav(await readFile(g.at('project', 'step1'))).rate;
+  await g.write({ format: 'clean', step });
+  await g.run();
+  assert.equal(await rate(), 44100);
+  await g.write({ format: 'ps1', step });
+  await g.run();
+  assert.equal(await rate(), 22050);
+  assert.equal(g.asked.length, 2, 'the takes are used again');
+  await g.write({ format: undefined, step });
+  await g.run();
+  assert.equal(g.lines.at(-1), 'nothing changed');
+  await g.write({ format: 'loud', step });
+  await assert.rejects(g.run(), /format must be clean or ps1/);
+});
+
 test('the sounds of every game are all there, in both places, and pass', async () => {
   const games = new URL('../games/', import.meta.url).pathname;
   for (const slug of await readdir(games)) {
-    const list = await readFile(join(games, slug, 'sound', 'sounds.json'), 'utf8').then(JSON.parse, () => null);
+    const list = await soundList(join(games, slug)).catch(() => null);
     if (!list) continue;
-    for (const { file, entry } of plan(list)) {
+    const { inspect } = finisher(FORMATS[list.format]);
+    for (const { file, entry } of plan(list.sounds)) {
       const [a, b] = await Promise.all(['project', 'board'].map(d => readFile(join(games, slug, d, 'sounds', `${file}.wav`))));
       assert.ok(a.equals(b), `${file} is the same in both places`);
       const { samples, loop } = readWav(a);

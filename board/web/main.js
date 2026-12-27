@@ -17,7 +17,7 @@ const COLORS = { yellow: '#ffe98a', pink: '#ffc7d6', green: '#c4ecc0', blue: '#c
 const WIDTH = 360, GAP = 24, PAD = 28, BETWEEN = 130;
 // Which stages share a column on the canvas, and how many cards wide each one is.
 const COLUMNS = [[['Idea', 1], ['Decisions', 1]], [['Design', 2]], [['Game and level design', 3]], [['Rough version', 2], ['Settings', 2]], [['Look and sound', 3]], [['Final build', 2]]];
-const STEPS = [['Idea', ['idea']], ['Design', ['story', 'loop', 'controls']], ['Fun and map', ['fun', 'level'], 'Game and level design'], ['Rough version', ['rough']], ['Look and sound', ['world', 'characters', 'sound', 'look']], ['Final build', ['final']]];
+const STEPS = [['Idea', ['idea']], ['Design', ['story', 'loop', 'controls', 'style']], ['Fun and map', ['fun', 'level'], 'Game and level design'], ['Rough version', ['rough']], ['Look and sound', ['world', 'characters', 'sound', 'look']], ['Final build', ['final']]];
 
 let started = null;
 let slug = null, game = null, etag = null, boxes = {};
@@ -227,7 +227,7 @@ function header() {
   document.title = `${waiting.length ? `(${waiting.length}) ` : ''}${game.title}`;
   $('steps').replaceChildren(...STEPS.map(([name, ids, stage = name]) => {
     const cards = ids.map(cardOf);
-    const state = cards.some(c => c.status === 'review') ? 'wait' : cards.every(c => c.status === 'approved' || (c.id === 'idea' && c.body)) ? 'done' : cards.some(c => c.status !== 'empty') ? 'work' : '';
+    const state = cards.some(c => c.status === 'review') ? 'wait' : cards.some(c => c.status !== 'empty') && cards.every(c => c.status === 'approved' || (c.id === 'idea' && c.body) || (c.status === 'empty' && !c.gate)) ? 'done' : cards.some(c => c.status !== 'empty') ? 'work' : '';
     const said = { wait: 'needs you', done: 'done', work: 'in progress', '': 'not started' }[state];
     return el('li', { class: state }, el('button', { type: 'button', title: `${name}: ${said}`, 'aria-label': `${name}: ${said}`, onclick: () => canvas.showBox(boxes[stage]) }, name));
   }));

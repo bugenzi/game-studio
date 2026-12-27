@@ -23,6 +23,8 @@ You cannot hear. You can measure, look at pictures, and ask a machine what it he
 "step": { "kind": "effect", "seconds": 1.2, "variants": 6, "seed": [1, 2, 5, 6, 8, 9], "one": true, "lead": 0.12, "longest": 0.5, "volume": -22, "text": "one single footstep of a heavy boot pressing into deep fresh snow, soft crunch and creak, close up, quiet" }
 ```
 
+`"format"` at the top of the file is the sound of the whole game: `clean`, or `ps1` with half the sample rate and grit. The designer's look decides it.
+
 - `text`: what a microphone would hear. See below.
 - `kind`: `effect` or `music`. `seconds`: how long a take the model makes.
 - `variants`: 6 makes `step1` to `step6`. `seed`: a number, or one per variant. Changing one seed redoes only that file.

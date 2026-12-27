@@ -1,12 +1,13 @@
 extends Node
 ## What lets the studio test a game without a person. The game calls `Studio.finish("won")` or
 ## `Studio.finish("lost")` when it ends. `bin/studio check` starts it with `-- --bot=<name>`:
-## res://bot.gd then plays through the normal input actions, and the result is printed as JSON.
+## the bot.gd next to the scene then plays through the normal input actions, and the result is printed as JSON.
+## A part has its own test room, `res://<part>/try.tscn`, with its own bot.gd next to it.
 ## `bin/studio shots` adds `--shots=<folder>`: pictures and the frame rate are taken on the way.
 
 const KEYS := {
 	"move_left": [KEY_A, KEY_LEFT], "move_right": [KEY_D, KEY_RIGHT], "move_up": [KEY_W, KEY_UP],
-	"move_down": [KEY_S, KEY_DOWN], "action": [KEY_SPACE, KEY_ENTER], "restart": [KEY_R],
+	"move_down": [KEY_S, KEY_DOWN], "action": [KEY_SPACE, KEY_ENTER],
 }
 const PAD := {
 	"move_left": [JOY_AXIS_LEFT_X, -1.0], "move_right": [JOY_AXIS_LEFT_X, 1.0],
@@ -57,12 +58,20 @@ func _ready() -> void:
 			_seed = arg.trim_prefix("--seed=").to_int()
 	if bot_name:
 		seed(_seed)
-		_bot = load("res://bot.gd").new()
 		_real_start = Time.get_ticks_usec()
 
 
 func is_bot() -> bool:
 	return bot_name != ""
+
+
+## For bots: holds an action down, or lets it go.
+func press(action: String, on: bool) -> void:
+	if on != Input.is_action_pressed(action):
+		if on:
+			Input.action_press(action)
+		else:
+			Input.action_release(action)
 
 
 func finish(outcome: String, stats := {}) -> void:
@@ -96,8 +105,11 @@ func _silence() -> void:
 func _physics_process(delta: float) -> void:
 	if not is_bot() or _done:
 		return
+	var scene := get_tree().current_scene
+	if not _bot:
+		_bot = load(scene.scene_file_path.get_base_dir().path_join("bot.gd")).new()
 	_time += delta
-	_bot.call("tick", get_tree().current_scene, bot_name, _time)
+	_bot.call("tick", scene, bot_name, _time)
 	if _time > max_seconds:
 		finish("timeout")
 
@@ -125,5 +137,7 @@ func picture(label: String) -> void:
 func _shot(label: String) -> void:
 	await RenderingServer.frame_post_draw
 	var image := get_viewport().get_texture().get_image()
-	image.resize(image.get_width() * 3, image.get_height() * 3, Image.INTERPOLATE_NEAREST)
+	@warning_ignore("integer_division")
+	var times := maxi(1, 1920 / image.get_width())  # a small picture gets bigger pixels, a large one stays as it is
+	image.resize(image.get_width() * times, image.get_height() * times, Image.INTERPOLATE_NEAREST)
 	image.save_png("%s-%s.png" % [shots_dir, label])

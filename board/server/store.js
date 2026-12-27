@@ -17,7 +17,7 @@ const MAX_TEXT = 20_000;
 const MAX_IMAGE = 12 * 1024 * 1024;
 const STALE_LOCK_MS = 10_000;
 // A build is outdated when one of these cards changed after it was made. Sliders reach a running game directly.
-export const BUILT_FROM = ['story', 'loop', 'controls', 'world', 'characters'];
+export const BUILT_FROM = ['story', 'loop', 'controls', 'style', 'world', 'characters'];
 
 const need = (ok, status, message, extra) => { if (!ok) throw new BoardError(status, message, extra); };
 export const isSlug = slug => typeof slug === 'string' && SLUG.test(slug);

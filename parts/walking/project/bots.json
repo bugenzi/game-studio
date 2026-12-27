@@ -1,0 +1,4 @@
+[
+  {"bot": "walking/moves", "name": "Run, sprint, dive, crawl, crouch, jump and climb all work", "expect": ["moves work"]},
+  {"bot": "walking/gait", "name": "Feet land under the body, stay where they are and never jump", "expect": ["legs under the body"]}
+]

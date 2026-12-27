@@ -1,0 +1,14 @@
+{
+  "about": "Someone who only copies a person: the arms hang still, nothing bobs, the feet hardly leave the ground.",
+  "like": "person",
+  "try": [1.4, 3.0],
+  "kick": 0.3,
+  "bob": [0, 0],
+  "sway": [0, 0],
+  "hips_turn": [0, 0],
+  "hips_tilt": [0, 0],
+  "shoulders_turn": [0, 0],
+  "lean": [0.02, 0.08],
+  "arms_swing": [0, 0],
+  "elbows_bend": [0.02, 0.02]
+}

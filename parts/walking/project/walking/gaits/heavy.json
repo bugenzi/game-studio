@@ -1,0 +1,18 @@
+{
+  "about": "Someone big and slow, or with a heavy load: short wide steps, feet long on the ground, the body rolls from side to side.",
+  "like": "person",
+  "try": [1.2, 3.0],
+  "length": [[0, 0.6], [0.5, 0.7], [1.4, 1.1], [2.4, 1.55], [3.8, 2.2], [6.1, 3.2]],
+  "on_ground": [[0, 0.72], [0.5, 0.72], [1.4, 0.68], [2.4, 0.5], [3.8, 0.37], [6.1, 0.28]],
+  "lands_ahead": [[0, 0.16], [0.5, 0.18], [1.4, 0.3], [2.4, 0.32], [3.8, 0.32], [6.1, 0.34]],
+  "heel": [-0.12, -0.05],
+  "toe_off": 0.7,
+  "kick": 0.6,
+  "to_the_middle": [-0.03, 0.0],
+  "bob": [0.03, 0.045],
+  "sway": [0.075, 0.05],
+  "hips_tilt": [0.11, 0.09],
+  "lean": [0.14, 0.32],
+  "arms_swing": [0.18, 0.5],
+  "elbows_bend": [0.35, 1.1]
+}

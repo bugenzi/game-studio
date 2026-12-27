@@ -22,18 +22,27 @@ Then open <http://localhost:4330>, open Claude Code in this folder and say what 
 
 ## What a new game starts with
 
-Not an empty screen. In the first minute there is a person who walks, runs, crouches, crawls, climbs and dives, a camera,
-night light, footsteps, wind, a start screen, a way to win and a way to lose, and test players who prove it. From there
-Claude replaces the field and the lamp with your idea.
+Almost nothing, on purpose: a title, a start button, and the tools to test it. No look, no camera and no kind of play. It can
+become a puzzle, a racing game or a story, flat or 3D. You decide that on the board, on the cards "Gameplay loop",
+"Controls and camera" and "The look".
+
+What many games need lies ready in `parts`, and Claude adds it only when your game wants it:
+
+| Part | What |
+|------|------|
+| `walking` | A person who walks, runs, crouches, crawls, climbs and dives, with a camera and footsteps. How each character walks is its own small file, so an old man, a guard and a monster can all move differently |
+| `ps1` | The look of a PlayStation 1 game |
+
+A game gets its own copy of a part and can change everything in it.
 
 ## The steps
 
-Idea → story and **loop** → **fun and map** → characters, world, controls → **rough version: is it fun?** →
+Idea → story, look and **loop** → **fun and map** → characters, world, controls → **rough version: is it fun?** →
 **look and sound** → **final version**. Claude never goes past a step in bold without your approval.
 
 For "fun and map" two extra agents work for you. The game designer decides what makes the game deep, what you feel and how
-you move forward. The level designer draws the map: terrain, ways through, what waits where. You get both on the board, with
-a picture of the map, before anything is built.
+you move forward. The level designer draws the map or the plan: places, ways through, rounds, what waits where. You get both
+on the board, with a picture, before anything is built.
 
 ## What you do on the board
 
@@ -51,7 +60,7 @@ A note does not start Claude by itself. Claude has to be open.
 ## Going back
 
 Every game has its own history. Claude saves it after each step that works, so you can say "go back to how it was before the
-lamps". It is saved on this Mac only. Nothing is uploaded unless you ask for it.
+bridge". It is saved on this Mac only. Nothing is uploaded unless you ask for it.
 
 ## What runs where
 
@@ -66,6 +75,7 @@ lamps". It is saved on this Mac only. Nothing is uploaded unless you ask for it.
 | Folder | What |
 |--------|------|
 | `template` | What every new game starts with |
+| `parts` | What a game can add: a way to move, a look |
 | `.claude` | How Claude works here: the steps, the sound guide, the two design agents |
 | `board`, `pipeline`, `tests` | The studio itself |
 | `games/<game>` | One game, in its own git repo. This repo does not contain them |

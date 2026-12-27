@@ -3,7 +3,7 @@ import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { cp, mkdir, readFile, readdir, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
-import { basename, join } from 'node:path';
+import { basename, dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createStore } from '../board/server/store.js';
 import { makeSounds } from './audio/make.js';
@@ -14,11 +14,6 @@ const app = (name, env) => process.env[env] ?? [join(homedir(), 'Applications'),
 const BLENDER = app('Blender', 'BLENDER');
 const GODOT = app('Godot', 'GODOT');
 const store = createStore(GAMES);
-// The two numbers the starter in template/ listens to.
-const STARTER_SETTINGS = [
-  { key: 'player_speed', label: 'Your speed', min: 2, max: 7, step: 0.1, value: 3.8, unit: 'm/s' },
-  { key: 'light_lasts', label: 'The light lasts', min: 30, max: 240, step: 5, value: 90, unit: 's' },
-];
 
 function run(command, args, { timeout = 120_000, cwd = ROOT } = {}) {
   return new Promise((ok, no) => {
@@ -57,11 +52,30 @@ async function prepare(slug) {
   const errors = godotErrors(out);
   if (errors.length) throw new Error(`Godot could not import the project:\n${errors.slice(0, 12).join('\n')}`);
 }
-async function bot(slug, name, extra = [], headless = true, timeout = 90_000) {
-  const { out } = await godot(slug, [...(headless ? ['--headless', '--fixed-fps', '60'] : []), '--', `--bot=${name}`, ...extra], { timeout });
+// "win" plays the game. "walking/moves" plays in the test room of a part.
+async function bot(slug, bot, extra = [], headless = true, timeout = 90_000) {
+  const [name, part] = bot.split('/').reverse();
+  const { out } = await godot(slug, [...(part ? [`res://${part}/try.tscn`] : []), ...(headless ? ['--headless', '--fixed-fps', '60'] : []), '--', `--bot=${name}`, ...extra], { timeout });
   const line = out.split('\n').find(l => l.startsWith('STUDIO {'));
   return { name, result: line ? JSON.parse(line.slice(7)) : null, errors: godotErrors(out), tail: out.trim().split('\n').slice(-6).join('\n') };
 }
+
+const pretty = value => `${JSON.stringify(value, null, 2)}\n`;
+const joined = (a, b) => pretty({ ...JSON.parse(a), ...JSON.parse(b) });
+const JOIN = {
+  'sounds.json': joined, 'made.json': joined,
+  'bots.json': (a, b) => pretty([...JSON.parse(a), ...JSON.parse(b)]),
+  // Godot's settings: a line that is there gets the new value, any other goes under its [section].
+  'project.godot': (text, more) => {
+    let section = '';
+    for (const line of more.split('\n').filter(Boolean)) {
+      if (line.startsWith('[')) { section = line; if (!text.includes(`${section}\n`)) text = `${text.trimEnd()}\n\n${section}\n\n`; continue; }
+      const old = text.split('\n').find(l => l.startsWith(line.slice(0, line.indexOf('=') + 1)));
+      text = old ? text.replace(old, () => line) : text.replace(`${section}\n\n`, m => `${m}${line}\n`);
+    }
+    return text;
+  },
+};
 
 const commands = {
   async doctor() {
@@ -85,7 +99,7 @@ const commands = {
   },
   async up() { const r = await run('docker', ['compose', 'up', '-d', '--build']); if (r.code) throw new Error(r.out); console.log('http://localhost:4330'); },
   async down() { const r = await run('docker', ['compose', 'down']); if (r.code) throw new Error(r.out); console.log('board stopped'); },
-  // A new game: the board, a project that already walks and can be won and lost, its models, and its own repo.
+  // A new game: the board, an empty project that already runs, and its own repo.
   async new([title]) { const slug = await store.create(title ?? '', 'claude'); await commands.scaffold([slug]); },
   // The same for a game that the designer started on the board.
   async scaffold([slug]) {
@@ -93,15 +107,32 @@ const commands = {
     if (existsSync(at(slug, 'project'))) throw new Error('this game already has a project');
     await cp(join(ROOT, 'template'), at(slug), { recursive: true, force: false, filter: from => basename(from) !== 'gitignore' });
     await cp(join(ROOT, 'template', 'gitignore'), at(slug, '.gitignore'));
-    await cp(at(slug, 'project', 'sounds'), at(slug, 'board', 'sounds'), { recursive: true });
     const file = at(slug, 'project', 'project.godot');
     await writeFile(file, (await readFile(file, 'utf8')).replace('__TITLE__', title.replace(/["\\]/g, '')));
-    const settings = await store.card(slug, 'settings');
-    if (!settings.fields.length) await store.update(slug, 'settings', { rev: settings.rev, fields: STARTER_SETTINGS }, 'claude');
-    await commands.art([slug]);
     await prepare(slug); // Godot writes its own files next to ours, and they belong in the first save
     await commands.save([slug, `Start ${title}`]);
     console.log(`${slug}: ${at(slug)}`);
+  },
+  // Puts a part into a game. A part has the same folders as a game. Lists and settings that both have are joined.
+  async add([slug, part]) {
+    await store.game(slug);
+    const parts = (await readdir(join(ROOT, 'parts'), { withFileTypes: true })).filter(d => d.isDirectory()).map(d => d.name);
+    if (!parts.includes(part)) throw new Error(`choose a part: ${parts.join(', ')}`);
+    if (!existsSync(at(slug, 'project'))) throw new Error('this game has no project yet');
+    const from = join(ROOT, 'parts', part);
+    const all = (await readdir(from, { recursive: true, withFileTypes: true })).filter(f => f.isFile() && f.name !== 'README.md').map(f => relative(from, join(f.parentPath, f.name)));
+    const both = all.filter(f => existsSync(at(slug, f))), clash = both.find(f => !JOIN[basename(f)]);
+    if (clash) throw new Error(`${slug} already has ${clash}`);
+    for (const f of all) {
+      await mkdir(dirname(at(slug, f)), { recursive: true });
+      if (both.includes(f)) await writeFile(at(slug, f), JOIN[basename(f)](await readFile(at(slug, f), 'utf8'), await readFile(join(from, f), 'utf8')));
+      else await cp(join(from, f), at(slug, f));
+    }
+    if (existsSync(at(slug, 'project', 'sounds'))) await cp(at(slug, 'project', 'sounds'), at(slug, 'board', 'sounds'), { recursive: true, filter: f => !f.endsWith('.import') });
+    if ((await files(at(slug, 'art'), /\.py$/)).length) await commands.art([slug]);
+    await prepare(slug);
+    await commands.save([slug, `Add ${part}`]);
+    console.log(`how to use it: parts/${part}/README.md`);
   },
   // Keeps the game as it is now, in the game's own repo. It never leaves this Mac.
   async save([slug, what = 'Save']) {
@@ -205,11 +236,11 @@ const commands = {
     if (checks.some(c => !c.ok)) throw new Error('the game is not ready');
   },
   // Opens a real window for a few seconds, because pictures need the graphics chip.
-  async shots([slug, name = 'win', times = '1,4,8', card = 'rough']) {
+  async shots([slug, name = 'tour', times = '1,4,8', card = 'rough']) {
     await prepare(slug);
     const dir = at(slug, '.studio', 'shots');
     await rm(dir, { recursive: true, force: true }); await mkdir(dir, { recursive: true });
-    const r = await bot(slug, name, [`--shots=${join(dir, name)}`, `--shot-times=${times}`], false);
+    const r = await bot(slug, name, [`--shots=${join(dir, basename(name))}`, `--shot-times=${times}`], false);
     // The renderer counts its textures after the game has closed, and sometimes finds two small ones. That is no fault of the game.
     r.errors = r.errors.filter(e => !/Texture with GL ID of \d+: leaked/.test(e));
     if (!r.result || r.errors.length) throw new Error(r.errors.slice(0, 6).join('\n') || r.tail);
@@ -238,7 +269,7 @@ async function saveReport(slug, checks) { await writeFile(at(slug, 'board', 'rep
 
 export async function main([name, ...args]) {
   if (!Object.hasOwn(commands, name ?? '')) {
-    console.log(`studio <command>\n\n  doctor | up | down\n  new "<title>" | scaffold <game> | save <game> "<what>" | show <game>\n  card <game> <card> [--body <text|@file|->] [--note <text>] [--status draft|review] [--settings @file]\n  sticky <game> "<text>" --x 0 --y 0 | now <game> "<what>" 2/7\n  inbox <game> [--peek] | watch <game>\n  art <game> [file] | sound <game> [file] | check <game> | shots <game> [bot] [seconds,..] [card] | build <game> [rough|final]`);
+    console.log(`studio <command>\n\n  doctor | up | down\n  new "<title>" | scaffold <game> | add <game> <part> | save <game> "<what>" | show <game>\n  card <game> <card> [--body <text|@file|->] [--note <text>] [--status draft|review] [--settings @file]\n  sticky <game> "<text>" --x 0 --y 0 | now <game> "<what>" 2/7\n  inbox <game> [--peek] | watch <game>\n  art <game> [file] | sound <game> [file] | check <game> | shots <game> [bot] [seconds,..] [card] | build <game> [rough|final]`);
     if (name && name !== 'help') process.exitCode = 1;
     return;
   }
