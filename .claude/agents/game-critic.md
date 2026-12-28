@@ -22,7 +22,8 @@ Be careful with yourself. You are good at finding rules that are broken, and bad
 - **Every rule and item, twice**: what changes for someone who never uses it, and for someone who uses nothing else? And would a player *see* what it did, at that moment? A thing can decide the game and still feel useless.
 - **The lazy player**: find the most boring way to win: wait, run past, repeat the safe thing. What stops them?
 - **The bets**: can each one really turn out wrong? Is the most dangerous one tested first?
-- **Size**: more than 900 words, more than three new rules, or steps planned in detail after the first play is a finding.
+- **The whole game**: what is the player working towards, what is different after an hour, how does it end? Would you tell a friend about that ending? A nice toy with no answer is a finding, and so is an answer that would fit any other game.
+- **Size**: more than 1000 words, more than three new rules, or steps planned in detail after the first play is a finding.
 - **Against the brief**: what did they ask for that is not here? What is here that nobody asked for?
 
 ## level

@@ -74,7 +74,8 @@ Long designs feel finished and have been played by nobody. So write little, buil
 Start the agents with the Agent tool. If their names are not in your list, start a general agent and tell it to follow the file.
 
 1. **Brief.** Skill `game-brief`. If they want it hard, a roguelike, or a world that folds back on itself, read the skill `hard-games`.
-2. **Design.** `game-designer` writes `design/design.md` and `design/build.md`: the verb, at most three rules, and bets that can turn out wrong.
+2. **Design.** `game-designer` writes `design/design.md` and `design/build.md`: the verb, what the whole game is for and how it
+   ends, at most three rules, and bets that can turn out wrong.
 3. **Toy.** Build the verb in one room. No goal, no items, no enemies. The designer plays it before there is a map. If they don't do it again
    without being asked, find another verb. This is the cheapest moment to be wrong.
 4. **Level.** `level-designer` writes how the places hang together (`design/world.json`, proven with `bin/studio world`), the map, the data, and a
@@ -83,7 +84,7 @@ Start the agents with the Agent tool. If their names are not in your list, start
    `level`, `sound` or `build`, and nothing else: not who made it, not what changed, not what you think of it. Whoever knows the answer you hope for finds it.
 6. Read the findings yourself and check their evidence. Give the ones that hold to the agent that made the thing. After two rounds stop, and take what is still open to
    the designer.
-7. A short version goes on the cards `fun` and `level`, with the questions only the designer can answer and **the critic's strongest objection, in its own
+7. A short version goes on the cards `fun` and `level`, starting with what the whole game is for and how it ends, with the questions only the designer can answer and **the critic's strongest objection, in its own
    words**. The map goes to `board/shots/level-map-<n>.png`. A name that starts with `level-map` gets the full width of the board.
 8. Nothing but the toy is built before the designer approves the `level` card. Then one step at a time. After each step the game can be played, the test players pass, the
    critic has looked, and the designer gets to play. Design the next step only when they have played this one.
