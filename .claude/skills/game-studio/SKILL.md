@@ -19,9 +19,11 @@ http://localhost:4330 is where you meet, so everything they should see goes ther
 
 | Card | You write | Goes on when |
 |------|-----------|--------------|
-| idea, story, loop | The idea in their words, a one-page story, the loop as numbered steps with a win and a loss | They approve the loop |
+| idea | The brief: their words, and your reading of them on one page (skill `game-brief`) | They say "yes, that" |
+| story, loop | A one-page story, the loop as numbered steps with a win and a loss | They approve the loop |
 | style, controls | What it looks like, where the camera is, the keys. See "Nothing is decided yet" | They have answered |
-| fun, level | What makes it fun, and the map or plan of the level with what happens where. See "Fun and map" | They approve the level |
+| controls | The toy: one room, the one thing you do, no goal | They want to do it again |
+| fun, level | What makes it fun, and the map or plan of the level with what happens where. See "From brief to level" | They approve the level |
 | characters, world, settings | What it is, how each one moves, with pictures. Settings: only numbers worth playing with | They have seen them |
 | rough | A version that can be won and lost | They approve: is it fun? |
 | look, sound | The finished look and sounds | They approve |
@@ -66,15 +68,28 @@ Each game is its own git repo inside `games/<game>`, and the studio's repo does 
 `bin/studio save <game> "<what changed>"` keeps a step. Save after every step that passes its checks, and before every big
 change, so that "go back to how it was yesterday" is one command. Never push a game or the studio anywhere without asking.
 
-## Fun and map
+## From brief to level
 
-Every game gets both, and every new level gets its own map. Two agents do this work, one after the other. Start them with the Agent tool. If their names are not in your list, start a general agent and tell it to follow the file.
+Long designs feel finished and have been played by nobody. So write little, build the smallest thing, and let somebody else look for the fault.
+Start the agents with the Agent tool. If their names are not in your list, start a general agent and tell it to follow the file.
 
-1. `game-designer` (`.claude/agents/game-designer.md`) writes `design/design.md`: the decisions, the feeling, the ways to move forward, the build order.
-2. `level-designer` (`.claude/agents/level-designer.md`) writes `design/level-<n>.md`, the same as data, a map picture, and a script that proves the level can be walked.
-3. Read both, look at the map, run the script yourself. Send back what is weak. Then put a short version on the cards `fun` and `level` in simple words, with the questions only the designer can answer. The map goes to `board/shots/level-map-<n>.png`. A name that starts with `level-map` gets the full width of the board.
-4. Nothing from the design is built before the designer approves the `level` card. A quick rough version to test the feeling of walking and shooting may come earlier.
-5. Build it in the order of the design, one step at a time. After each step the game can be played, the bots pass, and the designer gets to play.
+1. **Brief.** Skill `game-brief`. If they want it hard, a roguelike, or a world that folds back on itself, read the skill `hard-games`.
+2. **Design.** `game-designer` writes `design/design.md` and `design/build.md`: the verb, at most three rules, and bets that can turn out wrong.
+3. **Toy.** Build the verb in one room. No goal, no items, no enemies. The designer plays it before there is a map. If they don't do it again
+   without being asked, find another verb. This is the cheapest moment to be wrong.
+4. **Level.** `level-designer` writes how the places hang together (`design/world.json`, proven with `bin/studio world`), the map, the data, and a
+   script that proves that it can be walked.
+5. **Critic.** After the design, after the level, after the sound and after every playable step: start a new `game-critic`. Tell it the game and the part, `design`,
+   `level`, `sound` or `build`, and nothing else: not who made it, not what changed, not what you think of it. Whoever knows the answer you hope for finds it.
+6. Read the findings yourself and check their evidence. Give the ones that hold to the agent that made the thing. After two rounds stop, and take what is still open to
+   the designer.
+7. A short version goes on the cards `fun` and `level`, with the questions only the designer can answer and **the critic's strongest objection, in its own
+   words**. The map goes to `board/shots/level-map-<n>.png`. A name that starts with `level-map` gets the full width of the board.
+8. Nothing but the toy is built before the designer approves the `level` card. Then one step at a time. After each step the game can be played, the test players pass, the
+   critic has looked, and the designer gets to play. Design the next step only when they have played this one.
+
+**Every step is honest.** An item, a door or a key that doesn't do its job yet is not in the build. "That comes in step two" is something only you know. They
+meet a useless thing, and they are right.
 
 They should notice these when they play. If not, the design is not done:
 
@@ -96,6 +111,8 @@ The designer sees bad movement before anything else, and passing tests never sho
 ## Before you show anything
 
 1. `bin/studio check <game>`: a bot for each way to win, one that must lose, one for each kind of movement. They press the same keys a person does. Never make a bot stronger than a person to get a pass.
+   Then `bin/studio runs <game> <bots>`, 20 runs each: one that never uses a thing, one that uses nothing else, one that is lazy. When you make a bot that leaves a thing out, compare the code of both: it
+   may leave out that thing and nothing else. Ours once stopped sneaking as well, and "proved" that an item was worth everything.
 2. A picture bot (`tour`) that visits every place, movement and item. Look at all its pictures, next to the designer's photo. Compare colours by number, not by feeling.
 3. `bin/studio shots <game> tour 10` in real time for the frame rate. 55 or more.
 4. `bin/studio build <game>`, then play it yourself in the browser at the address it prints.
@@ -108,7 +125,8 @@ The designer sees bad movement before anything else, and passing tests never sho
 1. Ask one question: what did you feel, and where did you stop caring? A list of questions gets short answers.
 2. Their words go on the card, as they said them. "Useless", "boring" and "stiff" are the most valuable words you get.
 3. Say what you think is behind it, and offer two or three ways out with your own pick first. Then wait.
-4. A thing they call useless is changed or taken out before anything new is added.
+4. A thing they call useless is changed or taken out before anything new is added. Find out which kind it is: it changes nothing (`bin/studio runs` with and without it),
+   or it changes a lot and they never saw it. The second kind needs a sign on the screen, not a bigger number.
 5. When a lesson is true for every game, write it in this file.
 
 ## Traps

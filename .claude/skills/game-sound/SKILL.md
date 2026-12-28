@@ -1,6 +1,6 @@
 ---
 name: game-sound
-description: Make, judge and redo the music and sound effects of a studio game with the two sound models on this Mac. Use when a game needs sounds, when the designer says "No" to a sound on the board or says something sounds bad, or when a sound must be added, changed, looped, or made louder or quieter.
+description: Plan, make, judge and redo the music and sound effects of a studio game with the two sound models on this Mac. Use when a game needs sounds, when a player should hear a danger and doesn't, when the designer says "No" to a sound on the board or says something sounds bad, or when a sound must be added, changed, looped, or made louder or quieter.
 ---
 
 # Sounds for a studio game
@@ -9,13 +9,44 @@ Every sound is one entry in `games/<game>/sound/sounds.json`: a description in p
 
 You cannot hear. You can measure, look at pictures, and ask a machine what it hears. None of that says whether a sound is good. Only the designer decides that, on the board. Say plainly what nobody has listened to yet, and never approve the card or mark a sound yourself.
 
+## First the plan, then the sounds
+
+Before the first sound is made, write on the card `sound` what the player hears and why. One page:
+
+1. **What they must hear.** Everything they act on: a danger that comes, something that has seen them, a thing that is ready or empty. Each gets
+   `tells` in its entry, with what it says in plain words: `"tells": "it has seen you"`. If you can't write down what the player does
+   differently after hearing it, it is mood, not a message. Most sounds are mood, and that is fine.
+2. **Who makes room.** When a message comes, something else steps back: the music, the wind. Louder is not the answer. A message has its own
+   pitch, one that nothing else in that moment has. Two messages never sound alike.
+3. **How the music moves.** Two or three states (calm, hunted, after a death) and what switches them. It doesn't start again after every death: the player who
+   dies twenty times hears the first ten seconds twenty times. Let it run on, or let it lose something each time.
+4. **Where it is quiet.** Silence is planned like a sound. It is loudest right after something, and right before.
+5. **What they will hear a hundred times**: steps, hits, the death. These get the most variants and the most care.
+
+Nothing important is told by sound alone. Whoever plays without sound sees it too, at the same moment.
+
 ## The loop
 
 1. Write or change the entry.
 2. `bin/studio sound <game> <name> --takes 6` makes seeds 1 to 6 of it, without touching the game, and draws them in `.studio/sound/look/<name>-takes.png`. Several names in one call load the model only once.
 3. Look at the picture. Pick the seeds that look like the sound (see below) and write them in the entry.
 4. `bin/studio sound <game>`. It must end without ✗. Takes you already tried cost nothing. A second run says "nothing changed".
-5. Tell the designer which sounds are new.
+5. `bin/studio heard <game> <test player>`: does it work in a run? See "Proof".
+6. Tell the designer which sounds are new.
+
+## Proof
+
+`bin/studio heard <game> <test player>` plays one run and puts together what a player heard, as measurements and as one long sound in
+`.studio/heard`. Do it for the test player that lives longest and for one that dies.
+
+- ✗ was played and doesn't exist: the game asks for a sound nobody made.
+- ○ hard to hear: a message goes under. Let what is named there step back, or give the message another pitch. More volume comes last.
+- ○ the very same file many times a minute: more variants, or play it less often.
+- ○ nothing new to hear: is this silence meant, or was it forgotten?
+- ○ never heard in this run: find the test player that hears it. If there is none, nobody has tested it.
+
+Then start the agent `game-critic` for the part `sound`. What is left needs a person: give the designer the long sound and three moments with their second,
+and ask what happened there, before they see it. If they can tell with closed eyes, the sound works.
 
 ## An entry
 
@@ -26,6 +57,7 @@ You cannot hear. You can measure, look at pictures, and ask a machine what it he
 `"format"` at the top of the file is the sound of the whole game: `clean`, or `ps1` with half the sample rate and grit. The designer's look decides it.
 
 - `text`: what a microphone would hear. See below.
+- `tells`: what the player knows after hearing it. Only for messages, see the plan. Changing it makes nothing new.
 - `kind`: `effect` or `music`. `seconds`: how long a take the model makes.
 - `variants`: 6 makes `step1` to `step6`. `seed`: a number, or one per variant. Changing one seed redoes only that file.
 - `volume`: how loud it sounds, in dB. A gunshot is -10, a footstep -22, wind and quiet music -26. The game code turns sounds down further, so do not go below -26 here.

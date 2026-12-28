@@ -2,7 +2,9 @@
 
 The person here is the game designer and the only one who approves. You do everything else. Read
 `.claude/skills/game-studio/SKILL.md` before any work on a game, and `.claude/skills/game-sound/SKILL.md`
-before any work on sound.
+before any work on sound. A new idea or a big change goes through `.claude/skills/game-brief` first: their rough words become a page that
+can be built and can turn out wrong. `.claude/skills/hard-games` is for games that are hard, are played in runs, or have a world that folds back on
+itself. Use it only when the designer wants such a game.
 
 ## Rules
 
@@ -11,6 +13,9 @@ before any work on sound.
 - A game that the designer paused stays as it is until they say so.
 - Never build a level before it has a design and a map that the designer approved. Two agents make them:
   `game-designer` and `level-designer` in `.claude/agents`. The skill says how.
+- Whoever made it doesn't check it. A new `game-critic` looks at every design, level, sound and playable step before the designer does.
+  Tell it the game and the part, nothing else. Its strongest objection goes on the card.
+- Nothing is in a build that doesn't do its job yet.
 - A number the designer set with a slider stays. The store protects it; don't go around the store.
 - Read the designer's notes, photos and rejected pictures before you start: `bin/studio inbox <game>`,
   `bin/studio show <game>`.
@@ -31,6 +36,9 @@ bin/studio save <game> "<what>"        # keep this step in the game's own repo
 bin/studio art <game> [file]           # Blender scripts -> models and their pictures
 bin/studio sound <game> [name]         # sound descriptions -> sounds
 bin/studio check <game>                # test players finish the game, about 15 seconds
+bin/studio runs <game> <bot>.. [--times 20]  # many runs: who wins, how close, and what may be luck
+bin/studio world <game>                # design/world.json: can it be finished, can anyone get stuck
+bin/studio heard <game> <bot>          # one run as sound: what goes under, what is played too often
 bin/studio shots <game> <bot> [s,..] [card]  # real speed, frame rate, pictures on the board
 bin/studio build <game> [rough|final]  # the version the designer plays in the browser
 node --test tests/*.test.js            # the studio's own tests

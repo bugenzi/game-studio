@@ -69,12 +69,34 @@ A game gets its own copy of a part and can change everything in it.
 
 ## The steps
 
-Idea → story, look and **loop** → **fun and map** → characters, world, controls → **rough version: is it fun?** →
-**look and sound** → **final version**. Claude never goes past a step in bold without your approval.
+Idea → story, look and **loop** → a first thing to try → **fun and map** → characters, world, controls →
+**rough version: is it fun?** → **look and sound** → **final version**. Claude never goes past a step in bold without your approval.
 
-For "fun and map" two extra agents work for you. The game designer decides what makes the game deep, what you feel and how
-you move forward. The level designer draws the map or the plan: places, ways through, rounds, what waits where. You get both
-on the board, with a picture, before anything is built.
+**Say it the way you talk.** Half a sentence, three ideas at once, "like that one game but sad". Claude keeps your words and writes under them, on one page, how it
+understood you: what you do every few seconds, how you lose, what it takes from the games you named, and what it only guessed.
+
+**The first thing to try** is one empty room with the one thing you do in this game. If that isn't nice to do, no map will save it.
+
+**Three agents work for you.**
+
+| Agent | What it does |
+|-------|--------------|
+| Game designer | Finds what the game is about: one thing you do, few rules, and bets that can turn out wrong |
+| Level designer | Plans how the places hang together, proves that nobody can get stuck, then draws the map |
+| Critic | Knows nothing about who made it or why. Looks at a design, a level, the sound or a playable version and says where a player will stop. Its strongest objection comes to you with the work |
+
+## How Claude checks its own work
+
+You decide whether it is fun. Nothing here can do that for you. These find what is broken before you waste an evening on it:
+
+| Command | What it finds |
+|---------|---------------|
+| `bin/studio runs` | Test players play the game many times, with a thing and without it. Does it change anything? Does a lazy way win? It says how big a difference has to be before it isn't luck |
+| `bin/studio world` | Every order in which a player can find things. Can the game be finished, can anybody get stuck, is there a choice at all? |
+| `bin/studio heard` | A whole run as sound. Which warning goes under in the music, what do you hear fifty times a minute? |
+
+For hard games, runs like in a roguelike, and worlds that fold back on themselves there is a guide, `.claude/skills/hard-games`, with what we found in studies, in talks by
+people who make such games, and in places that have nothing to do with games. It says for each thing how sure it is.
 
 ## What you do on the board
 
@@ -123,7 +145,7 @@ Claude cannot hear. It measures each sound and looks at it as a picture, so your
 |--------|------|
 | `template` | What every new game starts with |
 | `parts` | What a game can add: a way to move, a look |
-| `.claude` | How Claude works here: the steps, the sound guide, the two design agents |
+| `.claude` | How Claude works here: the steps, the guides for ideas, sound and hard games, the three agents |
 | `board`, `pipeline`, `tests` | The studio itself |
 | `games/<game>` | One game, in its own git repo. This repo does not contain them |
 | `games/<game>/board` | Everything you see on the board: cards, notes, photos, pictures, sounds |
