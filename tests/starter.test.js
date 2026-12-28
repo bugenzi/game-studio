@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { chmod, cp, mkdtemp, readFile, readdir, stat, writeFile } from 'node:fs/promises';
+import { chmod, cp, mkdir, mkdtemp, readFile, readdir, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { before, test } from 'node:test';
@@ -85,6 +85,62 @@ test('the sounds of the walking part fit their descriptions, so a new game has n
   const lines = [];
   await makeSounds(folder, { log: l => lines.push(l), generate: () => assert.fail('a sound is out of date'), draw: () => assert.fail('nothing should change') });
   assert.equal(lines.at(-1), 'nothing changed');
+});
+
+// Stands in for Godot: plays a run that depends only on the test player and the seed, and writes down two sounds.
+const PLAYER = `#!/bin/sh
+for a in "$@"; do case "$a" in --bot=*) bot=\${a#--bot=};; --seed=*) seed=\${a#--seed=};; --heard) heard=1;; esac; done
+[ -z "$bot" ] && exit 0
+[ "$bot" = broken ] && [ "$seed" = 2 ] && echo "SCRIPT ERROR: no such door" && exit 0
+[ -n "$heard" ] && [ "$bot" != old ] && echo 'STUDIO heard [[1,"step1",0,false],[2,"gone",0,false]]'
+outcome=lost by=wolf
+[ "$bot" = careful ] && [ "$seed" != 4 ] && outcome=won by=nothing
+echo "STUDIO {\\"bot\\":\\"$bot\\",\\"outcome\\":\\"$outcome\\",\\"seconds\\":$((seed * 10)),\\"stats\\":{\\"hits\\":$seed,\\"by\\":\\"$by\\"}}"
+`;
+const playing = async () => { const path = join(games, 'player.sh'); await writeFile(path, PLAYER); await chmod(path, 0o755); return (...args) => { const r = spawnSync(join(ROOT, 'bin/studio'), args, { encoding: 'utf8', env: { ...process.env, ...who, GAMES_DIR: games, BLENDER: tool, GODOT: path } }); return { code: r.status, out: r.stdout + r.stderr }; }; };
+
+test('many runs say how often a test player wins, what it counted, and what may be luck', async () => {
+  studio('new', 'Many Runs');
+  const play = await playing(), { code, out } = play('runs', 'many-runs', 'careful', 'lazy', '--times', '4');
+  assert.equal(code, 0, out);
+  assert.match(out, /careful: won 75 %, lost 25 % in 4 runs/);
+  assert.match(out, /lazy: lost 100 % in 4 runs/);
+  assert.match(out, /seconds 20 \(10 to 40\)/);
+  assert.match(out, /hits 2 \(1 to 4\)/);
+  assert.match(out, /by: nothing 75 %, wolf 25 %/);
+  assert.match(out, /a difference under 69 points can be luck/);
+  const kept = JSON.parse(await readFile(join(games, 'many-runs/.studio/runs/careful.json'), 'utf8'));
+  assert.deepEqual(kept.map(r => [r.seed, r.outcome]), [[1, 'won'], [2, 'won'], [3, 'won'], [4, 'lost']]);
+  const bad = play('runs', 'many-runs', 'broken', '--times', '3');
+  assert.notEqual(bad.code, 0);
+  assert.match(bad.out, /1 of 3 runs broke:\s+broken, seed 2: SCRIPT ERROR: no such door/);
+  assert.match(play('runs', 'many-runs').out, /name at least one test player/);
+  assert.match(play('runs', 'many-runs', 'lazy', '--times', 'many').out, /from 1 to 500/);
+});
+
+test('one run can be listened to, and a sound that nobody made is found', async () => {
+  studio('new', 'Loud Game'); studio('add', 'loud-game', 'walking');
+  const play = await playing(), { code, out } = play('heard', 'loud-game', 'careful', '--seconds', '10');
+  assert.notEqual(code, 0);
+  assert.match(out, /✗ .*gone/);
+  assert.ok((await stat(join(games, 'loud-game/.studio/heard/careful.wav'))).size > 1000);
+  assert.match(play('heard', 'loud-game', 'old').out, /does not write down what it plays/);
+  assert.match(play('heard', 'loud-game').out, /name a test player/);
+});
+
+test('a world is checked from its file', async () => {
+  studio('new', 'Small World');
+  const world = { start: 'hut', goal: 'hill', places: [{ id: 'hut', mark: 'the hut', sees: ['hill'] }, { id: 'pond', mark: 'the pond', has: ['boat'] }, { id: 'hill', mark: 'the hill' }], ways: [{ from: 'hut', to: 'pond', seconds: 10 }, { from: 'hut', to: 'hill', seconds: 20, needs: ['boat'] }] };
+  await mkdir(join(games, 'small-world/design'), { recursive: true });
+  await writeFile(join(games, 'small-world/design/world.json'), JSON.stringify(world));
+  const good = studio('world', 'small-world');
+  assert.equal(good.code, 0, good.out);
+  assert.match(good.out, /✓ it can be finished/);
+  world.ways[0].oneway = true; // down to the pond and never up again
+  await writeFile(join(games, 'small-world/design/trap.json'), JSON.stringify(world));
+  const trap = studio('world', 'small-world', 'trap');
+  assert.notEqual(trap.code, 0);
+  assert.match(trap.out, /✗/);
 });
 
 test('nothing of one game is left in what every game shares', async () => {

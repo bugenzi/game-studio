@@ -51,7 +51,7 @@ export function plan(sounds, names = []) {
   if (unknownName) throw new Error(`there is no "${unknownName}" in sounds.json`);
   for (const [name, entry] of Object.entries(sounds)) {
     if (!/^[a-z][a-z-]*$/.test(name)) throw new Error(`"${name}": use small letters and dashes only, numbers come from variants`);
-    const unknown = Object.keys(entry).filter(k => ![...TAKE, ...FINISH, 'seed', 'variants'].includes(k));
+    const unknown = Object.keys(entry).filter(k => ![...TAKE, ...FINISH, 'seed', 'variants', 'tells'].includes(k));
     if (unknown.length) throw new Error(`${name}: unknown setting ${unknown.join(', ')}`);
     if (!PYTHON[entry.kind]) throw new Error(`${name}: kind must be effect or music`);
     if (!entry.text || !(entry.seconds > 0)) throw new Error(`${name}: needs a text and seconds`);

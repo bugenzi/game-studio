@@ -6,7 +6,10 @@ import { homedir } from 'node:os';
 import { basename, dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createStore } from '../board/server/store.js';
-import { makeSounds } from './audio/make.js';
+import { FORMATS, finisher, readWav } from './audio/finish.js';
+import { listenBack } from './audio/heard.js';
+import { makeSounds, soundList } from './audio/make.js';
+import { checkWorld } from './world.js';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const GAMES = process.env.GAMES_DIR ?? join(ROOT, 'games');
@@ -57,7 +60,8 @@ async function bot(slug, bot, extra = [], headless = true, timeout = 90_000) {
   const [name, part] = bot.split('/').reverse();
   const { out } = await godot(slug, [...(part ? [`res://${part}/try.tscn`] : []), ...(headless ? ['--headless', '--fixed-fps', '60'] : []), '--', `--bot=${name}`, ...extra], { timeout });
   const line = out.split('\n').find(l => l.startsWith('STUDIO {'));
-  return { name, result: line ? JSON.parse(line.slice(7)) : null, errors: godotErrors(out), tail: out.trim().split('\n').slice(-6).join('\n') };
+  const heard = out.split('\n').find(l => l.startsWith('STUDIO heard ['));
+  return { name, result: line ? JSON.parse(line.slice(7)) : null, heard: heard && JSON.parse(heard.slice(13)), errors: godotErrors(out), tail: out.trim().split('\n').slice(-6).join('\n') };
 }
 
 const pretty = value => `${JSON.stringify(value, null, 2)}\n`;
@@ -235,6 +239,55 @@ const commands = {
     for (const c of checks) console.log(`${c.ok ? '✓' : '✗'} ${c.name}${c.detail ? `: ${c.detail}` : ''}`);
     if (checks.some(c => !c.ok)) throw new Error('the game is not ready');
   },
+  // The same test players again and again, each time with other luck. One run says that something can be won. Many say how
+  // hard it is, how long it takes, and whether taking a thing away changes anything.
+  async runs([slug, ...args]) {
+    const { flags, rest } = options(args);
+    if (!rest.length) throw new Error('name at least one test player');
+    const times = Number(flags.times ?? 20), seconds = Number(flags.seconds ?? 240);
+    if (!(times >= 1 && times <= 500)) throw new Error('--times is a number from 1 to 500');
+    await prepare(slug);
+    const dir = at(slug, '.studio', 'runs');
+    await mkdir(dir, { recursive: true });
+    const jobs = rest.flatMap(name => Array.from({ length: times }, (_, i) => ({ name, seed: i + 1 })));
+    const all = await atMost(4, jobs, async job => ({ ...job, ...await bot(slug, job.name, [`--seed=${job.seed}`, `--max-seconds=${seconds}`]), name: job.name }));
+    const broken = all.filter(r => !r.result || r.errors.length);
+    for (const name of rest) {
+      const good = all.filter(r => r.name === name && r.result).sort((a, b) => a.seed - b.seed).map(r => ({ seed: r.seed, ...r.result }));
+      await writeFile(join(dir, `${name.replace('/', '-')}.json`), `${JSON.stringify(good, null, 1)}\n`);
+      for (const line of summary(name, good)) console.log(line);
+    }
+    if (rest.length > 1) console.log(`\nWith ${times} runs each, a difference under ${Math.round(196 * Math.sqrt(0.5 / times))} points can be luck.`);
+    console.log(`Every run: ${dir}`);
+    if (broken.length) throw new Error(`${broken.length} of ${all.length} runs broke:\n${broken[0].name}, seed ${broken[0].seed}: ${broken[0].errors[0] ?? broken[0].tail}`);
+  },
+  // What a player hears in one run, as one long sound and as measurements.
+  async heard([slug, name, ...args]) {
+    const { flags } = options(args);
+    if (!name) throw new Error('name a test player');
+    await prepare(slug);
+    const r = await bot(slug, name, ['--heard', `--seed=${Number(flags.seed ?? 7)}`, `--max-seconds=${Number(flags.seconds ?? 240)}`]);
+    if (!r.result || r.errors.length) throw new Error(r.errors.slice(0, 6).join('\n') || r.tail);
+    if (!r.heard) throw new Error('this game does not write down what it plays. Take the new project/studio folder from template/');
+    if (!r.heard.length) throw new Error('not one sound was played in this run');
+    const { format, sounds } = await soundList(at(slug)), folder = at(slug, 'project', 'sounds');
+    const loaded = new Map(await Promise.all((await files(folder, /\.wav$/)).map(async f => [f.slice(0, -4), readWav(await readFile(join(folder, f)))])));
+    const { wrong, look, facts, mix } = listenBack({ seconds: r.result.seconds, heard: r.heard, files: loaded, entries: sounds });
+    const out = at(slug, '.studio', 'heard', `${name.replace('/', '-')}.wav`);
+    await mkdir(dirname(out), { recursive: true });
+    await writeFile(out, finisher(FORMATS[format]).wav(mix));
+    report({ wrong, look, facts });
+    console.log(`the whole run as one sound: ${out}`);
+    if (wrong.length) throw new Error(`${wrong.length} sound(s) nobody can hear`);
+  },
+  // Can the world be finished, can you get stuck, and does it hang together? Reads design/world.json, or the file you name.
+  async world([slug, name = 'world']) {
+    await store.game(slug);
+    const { wrong, look, facts } = checkWorld(JSON.parse(await readFile(at(slug, 'design', `${name}.json`), 'utf8')));
+    report({ wrong, look, facts });
+    if (wrong.length) throw new Error('this world does not work');
+    console.log(`✓ it can be finished, and nobody can get stuck${look.length ? `. ${look.length} thing(s) to look at` : ''}`);
+  },
   // Opens a real window for a few seconds, because pictures need the graphics chip.
   async shots([slug, name = 'tour', times = '1,4,8', card = 'rough']) {
     await prepare(slug);
@@ -265,11 +318,26 @@ const commands = {
     console.log(`http://localhost:4330/play/${slug}/`);
   },
 };
+// ✗ is broken, ○ is for a person or a critic to look at.
+function report({ wrong, look, facts }) {
+  for (const f of facts) console.log(`  ${f}`);
+  for (const l of look) console.log(`○ ${l}`);
+  for (const w of wrong) console.log(`✗ ${w}`);
+}
+// What many runs of one test player have in common: how they ended, how long they took, and everything the game counted.
+function summary(name, runs) {
+  if (!runs.length) return [`\n${name}: no run ended`];
+  const middle = list => { const s = [...list].sort((a, b) => a - b); return `${s[Math.floor((s.length - 1) / 2)]} (${s[0]} to ${s.at(-1)})`; };
+  const shares = list => Object.entries(Object.groupBy(list, x => x)).sort((a, b) => b[1].length - a[1].length).map(([k, v]) => `${k} ${Math.round(100 * v.length / list.length)} %`).join(', ');
+  const counted = kind => [...new Set(runs.flatMap(r => Object.entries(r.stats ?? {}).filter(([, v]) => typeof v === kind).map(([k]) => k)))].map(k => [k, runs.map(r => r.stats?.[k]).filter(v => typeof v === kind)]);
+  return [`\n${name}: ${shares(runs.map(r => r.outcome))} in ${runs.length} runs`, `  seconds ${middle(runs.map(r => r.seconds))}`,
+    ...counted('number').map(([k, list]) => `  ${k} ${middle(list)}`), ...counted('string').map(([k, list]) => `  ${k}: ${shares(list)}`)];
+}
 async function saveReport(slug, checks) { await writeFile(at(slug, 'board', 'report.json'), JSON.stringify({ at: new Date().toISOString(), checks }, null, 2)); }
 
 export async function main([name, ...args]) {
   if (!Object.hasOwn(commands, name ?? '')) {
-    console.log(`studio <command>\n\n  doctor | up | down\n  new "<title>" | scaffold <game> | add <game> <part> | save <game> "<what>" | show <game>\n  card <game> <card> [--body <text|@file|->] [--note <text>] [--status draft|review] [--settings @file]\n  sticky <game> "<text>" --x 0 --y 0 | now <game> "<what>" 2/7\n  inbox <game> [--peek] | watch <game>\n  art <game> [file] | sound <game> [file] | check <game> | shots <game> [bot] [seconds,..] [card] | build <game> [rough|final]`);
+    console.log(`studio <command>\n\n  doctor | up | down\n  new "<title>" | scaffold <game> | add <game> <part> | save <game> "<what>" | show <game>\n  card <game> <card> [--body <text|@file|->] [--note <text>] [--status draft|review] [--settings @file]\n  sticky <game> "<text>" --x 0 --y 0 | now <game> "<what>" 2/7\n  inbox <game> [--peek] | watch <game>\n  art <game> [file] | sound <game> [file] | check <game> | runs <game> <bot>.. [--times 20] [--seconds 240] | world <game> [file] | heard <game> <bot> [--seed 7]\n  shots <game> [bot] [seconds,..] [card] | build <game> [rough|final]`);
     if (name && name !== 'help') process.exitCode = 1;
     return;
   }

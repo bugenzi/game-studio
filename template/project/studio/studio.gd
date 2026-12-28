@@ -17,6 +17,7 @@ const PAD := {
 var bot_name := ""
 var shots_dir := ""
 var max_seconds := 240.0
+var listening := false  # `bin/studio heard` wants to know what was played
 var shot_times := PackedFloat32Array()
 var _bot: RefCounted
 var _time := 0.0
@@ -54,6 +55,8 @@ func _ready() -> void:
 		elif arg.begins_with("--shot-times="):
 			for part in arg.trim_prefix("--shot-times=").split(","):
 				shot_times.append(part.to_float())
+		elif arg == "--heard":
+			listening = true
 		elif arg.begins_with("--seed="):
 			_seed = arg.trim_prefix("--seed=").to_int()
 	if bot_name:
@@ -63,6 +66,11 @@ func _ready() -> void:
 
 func is_bot() -> bool:
 	return bot_name != ""
+
+
+## How long the test player has been playing, in game time.
+func time() -> float:
+	return _time
 
 
 ## For bots: holds an action down, or lets it go.
@@ -82,6 +90,8 @@ func finish(outcome: String, stats := {}) -> void:
 		await get_tree().create_timer(0.6).timeout
 		await _shot("end")
 	var real := (Time.get_ticks_usec() - _real_start) / 1000000.0
+	if listening:
+		print("STUDIO heard " + JSON.stringify(Sounds.heard))
 	print("STUDIO " + JSON.stringify({
 		"bot": bot_name, "outcome": outcome, "seconds": snappedf(_time, 0.1), "stats": stats,
 		"fps": snappedf(_frames / maxf(real, 0.001), 0.1), "slowest_ms": snappedf(_slowest * 1000.0, 0.1),
